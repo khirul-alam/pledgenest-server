@@ -2,7 +2,6 @@ const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 require("dotenv").config();
-    
 
 const { connectDB } = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
@@ -30,7 +29,7 @@ app.use(cookieParser());
 
 // ===== Routes =====
 app.get("/", (req, res) => {
-  res.send("🚀 PledgeNest সার্ভার চালু আছে");
+  res.send("🚀 PledgeNest server is running");
 });
 
 app.use("/", authRoutes);
@@ -45,13 +44,13 @@ app.use("/", statsRoutes);
 
 // ===== 404 হ্যান্ডলার =====
 app.use((req, res) => {
-  res.status(404).send({ message: "রুট পাওয়া যায়নি" });
+  res.status(404).send({ message: "Route not found" });
 });
 
 // ===== Global Error Handler =====
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).send({ message: "কিছু একটা ভুল হয়েছে", error: err.message });
+  res.status(500).send({ message: "Something went wrong", error: err.message });
 });
 
 async function startServer() {

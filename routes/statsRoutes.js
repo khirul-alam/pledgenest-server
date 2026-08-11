@@ -28,7 +28,7 @@ router.get("/creator-stats/:email", verifyToken, verifyCreator, async (req, res)
 
     res.send({ totalCampaigns, activeCampaigns, totalRaised });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -52,7 +52,7 @@ router.get("/admin-stats", verifyToken, verifyAdmin, async (req, res) => {
 
     res.send({ totalSupporters, totalCreators, totalAvailableCredits, totalPayments });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

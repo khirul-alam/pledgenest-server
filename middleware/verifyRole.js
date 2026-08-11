@@ -18,17 +18,17 @@ function verifyRole(...allowedRoles) {
       const user = await usersCollection.findOne({ email });
 
       if (!user) {
-        return res.status(404).send({ message: "ব্যবহারকারী পাওয়া যায়নি" });
+        return res.status(404).send({ message: "User not found" });
       }
 
       if (!allowedRoles.includes(user.role)) {
-        return res.status(403).send({ message: "Forbidden access: এই রোলের অনুমতি নেই" });
+        return res.status(403).send({ message: "Forbidden access: role not permitted" });
       }
 
       req.userFromDb = user; // পরে কন্ট্রোলারে দরকার হতে পারে (credits, name ইত্যাদি)
       next();
     } catch (error) {
-      res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+      res.status(500).send({ message: "Server error", error: error.message });
     }
   };
 }

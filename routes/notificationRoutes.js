@@ -21,7 +21,7 @@ router.get("/notifications/:email", verifyToken, async (req, res) => {
       .toArray();
     res.send(notifications);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

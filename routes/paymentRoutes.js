@@ -30,7 +30,7 @@ router.post("/create-payment-intent", verifyToken, verifySupporter, async (req, 
     const priceInDollars = CREDIT_PACKAGES[credits];
 
     if (!priceInDollars) {
-      return res.status(400).send({ message: "অবৈধ credit package" });
+      return res.status(400).send({ message: "Invalid credit package" });
     }
 
     if (!stripe) {
@@ -47,7 +47,7 @@ router.post("/create-payment-intent", verifyToken, verifySupporter, async (req, 
 
     res.send({ clientSecret: paymentIntent.client_secret });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -62,7 +62,7 @@ router.post("/payments", verifyToken, verifySupporter, async (req, res) => {
     const { credits, price, transactionId, payment_system } = req.body;
 
     if (!CREDIT_PACKAGES[credits] && CREDIT_PACKAGES[credits] !== 0) {
-      return res.status(400).send({ message: "অবৈধ credit package" });
+      return res.status(400).send({ message: "Invalid credit package" });
     }
 
     const paymentsCollection = getCollection("payments");
@@ -87,7 +87,7 @@ router.post("/payments", verifyToken, verifySupporter, async (req, res) => {
 
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -107,7 +107,7 @@ router.get("/payments/supporter/:email", verifyToken, verifySupporter, async (re
       .toArray();
     res.send(payments);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

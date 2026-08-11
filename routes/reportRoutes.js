@@ -15,7 +15,7 @@ router.post("/reports", verifyToken, verifySupporter, async (req, res) => {
     const { campaign_id, campaign_title, reason } = req.body;
 
     if (!reason || reason.trim().length < 5) {
-      return res.status(400).send({ message: "রিপোর্টের কারণ লিখুন (কমপক্ষে ৫ অক্ষর)" });
+      return res.status(400).send({ message: "Please provide a reason (at least 5 characters)" });
     }
 
     const reportsCollection = getCollection("reports");
@@ -32,7 +32,7 @@ router.post("/reports", verifyToken, verifySupporter, async (req, res) => {
     const result = await reportsCollection.insertOne(reportDoc);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -46,7 +46,7 @@ router.get("/reports", verifyToken, verifyAdmin, async (req, res) => {
     const reports = await reportsCollection.find().sort({ date: -1 }).toArray();
     res.send(reports);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -63,7 +63,7 @@ router.patch("/reports/:id/resolve", verifyToken, verifyAdmin, async (req, res) 
     );
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

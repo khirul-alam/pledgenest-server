@@ -36,7 +36,7 @@ router.post("/campaigns", verifyToken, verifyCreator, async (req, res) => {
     const result = await campaignsCollection.insertOne(campaignDoc);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -66,7 +66,7 @@ router.get("/campaigns", async (req, res) => {
 
     res.send(campaigns);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -84,7 +84,7 @@ router.get("/campaigns/top-funded", async (req, res) => {
       .toArray();
     res.send(campaigns);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -104,7 +104,7 @@ router.get("/campaigns/creator/:email", verifyToken, verifyCreator, async (req, 
       .toArray();
     res.send(campaigns);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -116,10 +116,10 @@ router.get("/campaigns/:id", async (req, res) => {
   try {
     const campaignsCollection = getCollection("campaigns");
     const campaign = await campaignsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!campaign) return res.status(404).send({ message: "ক্যাম্পেইন পাওয়া যায়নি" });
+    if (!campaign) return res.status(404).send({ message: "Campaign not found" });
     res.send(campaign);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -134,9 +134,9 @@ router.patch("/campaigns/:id", verifyToken, verifyCreator, async (req, res) => {
     const { campaign_title, campaign_story, reward_info } = req.body;
 
     const campaign = await campaignsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!campaign) return res.status(404).send({ message: "ক্যাম্পেইন পাওয়া যায়নি" });
+    if (!campaign) return res.status(404).send({ message: "Campaign not found" });
     if (campaign.creator_email !== req.decoded.email) {
-      return res.status(403).send({ message: "Forbidden access: এটা আপনার ক্যাম্পেইন না" });
+      return res.status(403).send({ message: "Forbidden access: this isn't your campaign" });
     }
 
     const result = await campaignsCollection.updateOne(
@@ -145,7 +145,7 @@ router.patch("/campaigns/:id", verifyToken, verifyCreator, async (req, res) => {
     );
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -161,9 +161,9 @@ router.delete("/campaigns/:id", verifyToken, verifyCreator, async (req, res) => 
     const usersCollection = getCollection("users");
 
     const campaign = await campaignsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!campaign) return res.status(404).send({ message: "ক্যাম্পেইন পাওয়া যায়নি" });
+    if (!campaign) return res.status(404).send({ message: "Campaign not found" });
     if (campaign.creator_email !== req.decoded.email) {
-      return res.status(403).send({ message: "Forbidden access: এটা আপনার ক্যাম্পেইন না" });
+      return res.status(403).send({ message: "Forbidden access: this isn't your campaign" });
     }
 
     // এই ক্যাম্পেইনের approved সব contribution বের করে, প্রত্যেক Supporter-কে refund
@@ -179,9 +179,9 @@ router.delete("/campaigns/:id", verifyToken, verifyCreator, async (req, res) => 
     }
 
     await campaignsCollection.deleteOne({ _id: new ObjectId(req.params.id) });
-    res.send({ message: "ক্যাম্পেইন ডিলিট হয়েছে এবং Supporter-দের credits ফেরত দেওয়া হয়েছে" });
+    res.send({ message: "Campaign deleted and supporters have been refunded" });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -197,7 +197,7 @@ router.get("/campaigns-pending/admin", verifyToken, verifyAdmin, async (req, res
     const campaigns = await campaignsCollection.find({ status: "pending" }).toArray();
     res.send(campaigns);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -211,7 +211,7 @@ router.get("/campaigns-all/admin", verifyToken, verifyAdmin, async (req, res) =>
     const campaigns = await campaignsCollection.find().sort({ createdAt: -1 }).toArray();
     res.send(campaigns);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -224,12 +224,12 @@ router.patch("/campaigns/:id/status", verifyToken, verifyAdmin, async (req, res)
   try {
     const { status } = req.body; // "approved" | "rejected"
     if (!["approved", "rejected"].includes(status)) {
-      return res.status(400).send({ message: "status অবশ্যই approved অথবা rejected হতে হবে" });
+      return res.status(400).send({ message: "status must be approved or rejected" });
     }
 
     const campaignsCollection = getCollection("campaigns");
     const campaign = await campaignsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!campaign) return res.status(404).send({ message: "ক্যাম্পেইন পাওয়া যায়নি" });
+    if (!campaign) return res.status(404).send({ message: "Campaign not found" });
 
     await campaignsCollection.updateOne(
       { _id: new ObjectId(req.params.id) },
@@ -238,14 +238,14 @@ router.patch("/campaigns/:id/status", verifyToken, verifyAdmin, async (req, res)
 
     const message =
       status === "approved"
-        ? `আপনার "${campaign.campaign_title}" ক্যাম্পেইনটি Admin কর্তৃক অনুমোদিত হয়েছে`
-        : `আপনার "${campaign.campaign_title}" ক্যাম্পেইনটি Admin কর্তৃক প্রত্যাখ্যাত হয়েছে`;
+        ? `Your campaign "${campaign.campaign_title}" has been approved by the admin`
+        : `Your campaign "${campaign.campaign_title}" has been rejected by the admin`;
 
     await createNotification(message, campaign.creator_email, "/dashboard/creator-home");
 
-    res.send({ message: "ক্যাম্পেইনের status আপডেট হয়েছে" });
+    res.send({ message: "Campaign status updated" });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -262,7 +262,7 @@ router.patch("/campaigns/:id/suspend", verifyToken, verifyAdmin, async (req, res
     );
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -276,7 +276,7 @@ router.delete("/campaigns/:id/admin", verifyToken, verifyAdmin, async (req, res)
     const result = await campaignsCollection.deleteOne({ _id: new ObjectId(req.params.id) });
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

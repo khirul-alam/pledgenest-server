@@ -13,7 +13,7 @@ const router = express.Router();
 router.post("/jwt", (req, res) => {
   const { email } = req.body;
   if (!email) {
-    return res.status(400).send({ message: "Email প্রয়োজন" });
+    return res.status(400).send({ message: "Email is required" });
   }
 
   const token = jwt.sign({ email }, process.env.JWT_ACCESS_SECRET, {
@@ -35,12 +35,12 @@ router.post("/users", async (req, res) => {
     const newUser = req.body; // { name, email, photoURL, role }
 
     if (!newUser?.email || !newUser?.role) {
-      return res.status(400).send({ message: "name, email, role প্রয়োজন" });
+      return res.status(400).send({ message: "name, email, and role are required" });
     }
 
     const existingUser = await usersCollection.findOne({ email: newUser.email });
     if (existingUser) {
-      return res.send({ message: "ইউজার আগে থেকেই আছে", insertedId: null });
+      return res.send({ message: "User already exists", insertedId: null });
     }
 
     const defaultCredits = newUser.role === "creator" ? 20 : 50;
@@ -58,7 +58,7 @@ router.post("/users", async (req, res) => {
     const result = await usersCollection.insertOne(userDoc);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -76,10 +76,10 @@ router.get("/users/role/:email", verifyToken, async (req, res) => {
       { email: req.params.email },
       { projection: { role: 1, credits: 1, name: 1, photoURL: 1 } }
     );
-    if (!user) return res.status(404).send({ message: "ইউজার পাওয়া যায়নি" });
+    if (!user) return res.status(404).send({ message: "User not found" });
     res.send(user);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

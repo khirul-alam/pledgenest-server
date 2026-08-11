@@ -16,7 +16,7 @@ router.get("/users-all/admin", verifyToken, verifyAdmin, async (req, res) => {
     const users = await usersCollection.find().sort({ createdAt: -1 }).toArray();
     res.send(users);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -28,7 +28,7 @@ router.patch("/users/:id/role", verifyToken, verifyAdmin, async (req, res) => {
   try {
     const { role } = req.body;
     if (!["supporter", "creator", "admin"].includes(role)) {
-      return res.status(400).send({ message: "অবৈধ role" });
+      return res.status(400).send({ message: "Invalid role" });
     }
     const usersCollection = getCollection("users");
     const result = await usersCollection.updateOne(
@@ -37,7 +37,7 @@ router.patch("/users/:id/role", verifyToken, verifyAdmin, async (req, res) => {
     );
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -51,7 +51,7 @@ router.delete("/users/:id", verifyToken, verifyAdmin, async (req, res) => {
     const result = await usersCollection.deleteOne({ _id: new ObjectId(req.params.id) });
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

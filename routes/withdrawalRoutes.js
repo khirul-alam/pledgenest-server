@@ -27,7 +27,7 @@ router.get("/creator-earnings/:email", verifyToken, verifyCreator, async (req, r
       canWithdraw: raisedCredits >= MINIMUM_WITHDRAW_CREDITS,
     });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -44,7 +44,7 @@ router.post("/withdrawals", verifyToken, verifyCreator, async (req, res) => {
     if (!credits || credits < MINIMUM_WITHDRAW_CREDITS) {
       return res
         .status(400)
-        .send({ message: `সর্বনিম্ন ${MINIMUM_WITHDRAW_CREDITS} credits withdraw করা যাবে` });
+        .send({ message: `You must withdraw at least ${MINIMUM_WITHDRAW_CREDITS} credits` });
     }
 
     const creator = req.userFromDb;
@@ -67,7 +67,7 @@ router.post("/withdrawals", verifyToken, verifyCreator, async (req, res) => {
     const result = await withdrawalsCollection.insertOne(withdrawalDoc);
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -87,7 +87,7 @@ router.get("/withdrawals/creator/:email", verifyToken, verifyCreator, async (req
       .toArray();
     res.send(withdrawals);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -101,7 +101,7 @@ router.get("/withdrawals-pending/admin", verifyToken, verifyAdmin, async (req, r
     const withdrawals = await withdrawalsCollection.find({ status: "pending" }).toArray();
     res.send(withdrawals);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -118,9 +118,9 @@ router.patch("/withdrawals/:id/approve", verifyToken, verifyAdmin, async (req, r
     const usersCollection = getCollection("users");
 
     const withdrawal = await withdrawalsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!withdrawal) return res.status(404).send({ message: "Withdrawal request পাওয়া যায়নি" });
+    if (!withdrawal) return res.status(404).send({ message: "Withdrawal request not found" });
     if (withdrawal.status !== "pending") {
-      return res.status(400).send({ message: "এই request আগেই প্রসেস হয়ে গেছে" });
+      return res.status(400).send({ message: "This request has already been processed" });
     }
 
     await withdrawalsCollection.updateOne(
@@ -134,14 +134,14 @@ router.patch("/withdrawals/:id/approve", verifyToken, verifyAdmin, async (req, r
     );
 
     await createNotification(
-      `আপনার ${withdrawal.withdrawal_credit} credits ($${withdrawal.withdrawal_amount}) এর withdrawal রিকোয়েস্ট অনুমোদিত হয়েছে`,
+      `Your withdrawal request of ${withdrawal.withdrawal_credit} credits ($${withdrawal.withdrawal_amount}) has been approved`,
       withdrawal.creator_email,
       "/dashboard/payment-history"
     );
 
-    res.send({ message: "Withdrawal অনুমোদিত হয়েছে" });
+    res.send({ message: "Withdrawal approved" });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 

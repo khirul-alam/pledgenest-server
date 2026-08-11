@@ -23,7 +23,7 @@ router.post("/contributions", verifyToken, verifySupporter, async (req, res) => 
     const amount = Number(contribution_amount);
 
     if (!amount || amount <= 0) {
-      return res.status(400).send({ message: "সঠিক contribution amount দিন" });
+      return res.status(400).send({ message: "Please enter a valid contribution amount" });
     }
 
     const campaignsCollection = getCollection("campaigns");
@@ -31,17 +31,17 @@ router.post("/contributions", verifyToken, verifySupporter, async (req, res) => 
     const contributionsCollection = getCollection("contributions");
 
     const campaign = await campaignsCollection.findOne({ _id: new ObjectId(campaign_id) });
-    if (!campaign) return res.status(404).send({ message: "ক্যাম্পেইন পাওয়া যায়নি" });
+    if (!campaign) return res.status(404).send({ message: "Campaign not found" });
 
     if (amount < campaign.minimum_contribution) {
       return res
         .status(400)
-        .send({ message: `সর্বনিম্ন contribution amount ${campaign.minimum_contribution} credits` });
+        .send({ message: `Minimum contribution amount is ${campaign.minimum_contribution} credits` });
     }
 
     const supporter = req.userFromDb;
     if (supporter.credits < amount) {
-      return res.status(400).send({ message: "পর্যাপ্ত credits নেই" });
+      return res.status(400).send({ message: "Insufficient credits" });
     }
 
     // Supporter এর credits থেকে কেটে নেওয়া (hold)
@@ -63,14 +63,14 @@ router.post("/contributions", verifyToken, verifySupporter, async (req, res) => 
 
     // Creator কে নোটিফাই করা (spec অনুযায়ী: নতুন Contribution তৈরি হলে creator কে জানানো)
     await createNotification(
-      `${supporter.name} আপনার "${campaign.campaign_title}" ক্যাম্পেইনে ${amount} credits Contribution করেছেন`,
+      `${supporter.name} contributed ${amount} credits to your campaign "${campaign.campaign_title}"`,
       campaign.creator_email,
       "/dashboard/creator-home"
     );
 
     res.send(result);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -96,7 +96,7 @@ router.get("/contributions/creator/:email", verifyToken, verifyCreator, async (r
 
     res.send(contributions);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -115,12 +115,12 @@ router.patch("/contributions/:id/approve", verifyToken, verifyCreator, async (re
     const usersCollection = getCollection("users");
 
     const contribution = await contributionsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!contribution) return res.status(404).send({ message: "Contribution পাওয়া যায়নি" });
+    if (!contribution) return res.status(404).send({ message: "Contribution not found" });
     if (contribution.creator_email !== req.decoded.email) {
       return res.status(403).send({ message: "Forbidden access" });
     }
     if (contribution.status !== "pending") {
-      return res.status(400).send({ message: "এই Contribution আগেই প্রসেস হয়ে গেছে" });
+      return res.status(400).send({ message: "This contribution has already been processed" });
     }
 
     await contributionsCollection.updateOne(
@@ -139,14 +139,14 @@ router.patch("/contributions/:id/approve", verifyToken, verifyCreator, async (re
     );
 
     await createNotification(
-      `আপনার ${contribution.contribution_amount} credits এর Contribution, "${contribution.campaign_title}" ক্যাম্পেইনে, ${contribution.creator_name} কর্তৃক অনুমোদিত হয়েছে`,
+      `Your contribution of ${contribution.contribution_amount} credits to "${contribution.campaign_title}" was approved by ${contribution.creator_name}`,
       contribution.supporter_email,
       "/dashboard/supporter-home"
     );
 
-    res.send({ message: "Contribution অনুমোদিত হয়েছে" });
+    res.send({ message: "Contribution approved" });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -160,12 +160,12 @@ router.patch("/contributions/:id/reject", verifyToken, verifyCreator, async (req
     const usersCollection = getCollection("users");
 
     const contribution = await contributionsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!contribution) return res.status(404).send({ message: "Contribution পাওয়া যায়নি" });
+    if (!contribution) return res.status(404).send({ message: "Contribution not found" });
     if (contribution.creator_email !== req.decoded.email) {
       return res.status(403).send({ message: "Forbidden access" });
     }
     if (contribution.status !== "pending") {
-      return res.status(400).send({ message: "এই Contribution আগেই প্রসেস হয়ে গেছে" });
+      return res.status(400).send({ message: "This contribution has already been processed" });
     }
 
     await contributionsCollection.updateOne(
@@ -180,14 +180,14 @@ router.patch("/contributions/:id/reject", verifyToken, verifyCreator, async (req
     );
 
     await createNotification(
-      `আপনার ${contribution.contribution_amount} credits এর Contribution, "${contribution.campaign_title}" ক্যাম্পেইনে, প্রত্যাখ্যাত হয়েছে এবং credits ফেরত দেওয়া হয়েছে`,
+      `Your contribution of ${contribution.contribution_amount} credits to "${contribution.campaign_title}" was rejected and the credits have been refunded`,
       contribution.supporter_email,
       "/dashboard/supporter-home"
     );
 
-    res.send({ message: "Contribution প্রত্যাখ্যান করা হয়েছে এবং credits ফেরত দেওয়া হয়েছে" });
+    res.send({ message: "Contribution rejected and credits refunded" });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -207,7 +207,7 @@ router.get("/contributions/supporter/:email/approved", verifyToken, verifySuppor
       .toArray();
     res.send(contributions);
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -245,7 +245,7 @@ router.get("/contributions/supporter/:email", verifyToken, verifySupporter, asyn
       currentPage: page,
     });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
@@ -274,7 +274,7 @@ router.get("/supporter-stats/:email", verifyToken, verifySupporter, async (req, 
 
     res.send({ totalContributions, totalPending, totalAmountContributed });
   } catch (error) {
-    res.status(500).send({ message: "সার্ভার এরর", error: error.message });
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
