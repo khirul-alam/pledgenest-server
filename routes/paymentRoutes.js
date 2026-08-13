@@ -59,9 +59,10 @@ router.post("/create-payment-intent", verifyToken, verifySupporter, async (req, 
  */
 router.post("/payments", verifyToken, verifySupporter, async (req, res) => {
   try {
-    const { credits, price, transactionId, payment_system } = req.body;
+    const { credits, transactionId, payment_system } = req.body;
 
-    if (!CREDIT_PACKAGES[credits] && CREDIT_PACKAGES[credits] !== 0) {
+    const priceInDollars = CREDIT_PACKAGES[credits];
+    if (!priceInDollars) {
       return res.status(400).send({ message: "Invalid credit package" });
     }
 
@@ -72,7 +73,7 @@ router.post("/payments", verifyToken, verifySupporter, async (req, res) => {
       supporter_email: req.decoded.email,
       supporter_name: req.userFromDb.name,
       credits: Number(credits),
-      price: Number(price),
+      price: priceInDollars,
       transactionId: transactionId || `dummy_txn_${Date.now()}`,
       payment_system: payment_system || "stripe",
       paymentDate: new Date(),
