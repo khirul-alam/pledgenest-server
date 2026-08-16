@@ -15,6 +15,8 @@ const adminRoutes = require("./routes/adminRoutes");
 const statsRoutes = require("./routes/statsRoutes");
 
 const app = express();
+// Vercel/Render এর মতো প্ল্যাটফর্মের proxy এর পেছনে সঠিক client IP পাওয়ার জন্য
+app.set("trust proxy", 1);
 const port = process.env.PORT || 5000;
 
 // ===== Middleware =====
