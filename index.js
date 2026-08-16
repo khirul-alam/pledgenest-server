@@ -15,11 +15,10 @@ const adminRoutes = require("./routes/adminRoutes");
 const statsRoutes = require("./routes/statsRoutes");
 
 const app = express();
+
 // Vercel/Render এর মতো প্ল্যাটফর্মের proxy এর পেছনে সঠিক client IP পাওয়ার জন্য
 app.set("trust proxy", 1);
-const port = process.env.PORT || 5000;
 
-// ===== Middleware =====
 app.use(
   cors({
     origin: [process.env.CLIENT_URL || "http://localhost:3000"],
@@ -29,7 +28,24 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-// ===== Routes =====
+/**
+ * ⚠️ Serverless-safe DB connection
+ * ---------------------------------
+ * Vercel এ প্রতিটা রিকোয়েস্ট আলাদা serverless function invocation হতে পারে,
+ * তাই startup এ একবার connectDB() কল করে app.listen() করার পুরনো পদ্ধতি
+ * এখানে কাজ করে না। এর বদলে প্রতিটা রিকোয়েস্টের আগে connectDB() কল করা হচ্ছে —
+ * কিন্তু config/db.js এ ইতিমধ্যে caching আছে (db instance একবার তৈরি হলে
+ * reuse হয়), তাই এটা practically প্রতি রিকোয়েস্টে নতুন কানেকশন খোলে না।
+ */
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).send({ message: "Database connection failed" });
+  }
+});
+
 app.get("/", (req, res) => {
   res.send("🚀 PledgeNest server is running");
 });
@@ -48,22 +64,24 @@ app.use("/", reportRoutes);
 app.use("/", adminRoutes);
 app.use("/", statsRoutes);
 
-// ===== 404 হ্যান্ডলার =====
 app.use((req, res) => {
   res.status(404).send({ message: "Route not found" });
 });
 
-// ===== Global Error Handler =====
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).send({ message: "Something went wrong", error: err.message });
 });
 
-async function startServer() {
-  await connectDB();
-  app.listen(port, () => {
-    console.log(`✅ PledgeNest সার্ভার চলছে পোর্ট ${port} এ`);
+// লোকাল ডেভেলপমেন্টে (npm run dev) সরাসরি চালানোর জন্য — Vercel এ এই ব্লক
+// এক্সিকিউট হয় না, কারণ Vercel নিজেই app কে serverless function হিসেবে চালায়।
+if (require.main === module) {
+  const port = process.env.PORT || 5000;
+  connectDB().then(() => {
+    app.listen(port, () => {
+      console.log(`✅ PledgeNest সার্ভার চলছে পোর্ট ${port} এ`);
+    });
   });
 }
 
-startServer();
+module.exports = app;
