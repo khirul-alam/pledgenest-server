@@ -32,6 +32,10 @@ app.get("/", (req, res) => {
   res.send("🚀 PledgeNest server is running");
 });
 
+app.get("/health", (req, res) => {
+  res.status(200).send({ status: "ok", timestamp: new Date().toISOString() });
+});
+
 app.use("/", authRoutes);
 app.use("/", campaignRoutes);
 app.use("/", contributionRoutes);
