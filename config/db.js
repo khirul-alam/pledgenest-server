@@ -38,6 +38,13 @@ async function connectDB() {
     console.error("❌ MongoDB কানেকশন ব্যর্থ:", error.message);
     process.exit(1);
   }
+  // ইনডেক্স তৈরি — বারবার query হওয়া ফিল্ডগুলোতে (email lookup, campaign filter)
+    // পারফরম্যান্স বাড়ানোর জন্য। প্রথমবার চালানোর সময়ই তৈরি হয়, এরপর no-op।
+    await db.collection("users").createIndex({ email: 1 }, { unique: true });
+    await db.collection("campaigns").createIndex({ status: 1, deadline: 1 });
+    await db.collection("contributions").createIndex({ supporter_email: 1 });
+    await db.collection("contributions").createIndex({ creator_email: 1, status: 1 });
+    await db.collection("notifications").createIndex({ toEmail: 1 });
 }
 
 /**
